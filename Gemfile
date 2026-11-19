@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-ruby "4.0.9"
+ruby "4.0.10"
 
 gem "annotaterb", "~> 4.25"
 gem "autoprefixer-rails", "~> 10.6"
