@@ -37,6 +37,10 @@ class Website < ApplicationRecord
     strategy_module ? strategy_module.constants : []
   end
 
+  def languages_except_default
+    languages.where.not(id: default_language.id)
+  end
+
   # Pianos Balleron -> PianosBalleron
   def to_camel
     @camelized ||= to_s.parameterize.underscore.camelize
@@ -61,6 +65,18 @@ class Website < ApplicationRecord
 
   def monolingual?
     languages.size == 1
+  end
+
+  def root_path(language: default_language)
+    return "/" if language.iso_code.blank?
+    "/#{language.iso_code}/"
+  end
+
+  def root_url(language: default_language)
+    URI.join(
+      url,
+      root_path(language: language)
+    ).to_s
   end
 
   def to_s
