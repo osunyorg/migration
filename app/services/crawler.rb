@@ -33,9 +33,10 @@ class Crawler
     puts "Crawling #{uri.to_s} in 1 second."
     sleep 1
 
-    response = Net::HTTP.get_response(uri)
-    return unless valid_response?(response)
-    html = response.body
+    return unless crawlable_uri?(uri)
+    html = get_response_body(uri)
+    return unless html
+
     if website.monolingual?
       language = default_language
     else
@@ -87,9 +88,10 @@ class Crawler
     puts "Crawling #{uri.to_s} in 1 second."
     sleep 1
 
-    response = Net::HTTP.get_response(uri)
-    return unless valid_response?(response)
-    html = response.body
+    return unless crawlable_uri?(uri)
+    html = get_response_body(uri)
+    return unless html
+
     parsed_html = Nokogiri::HTML5(html)
     title = parsed_html.title.strip
 
@@ -117,8 +119,16 @@ class Crawler
     URI.join(website.url, root_path(language: language)).to_s
   end
 
-  def valid_response?(response)
-    response.is_a?(Net::HTTPSuccess) &&
-    response['Content-Type']&.include?('text/html')
+  def crawlable_uri?(uri)
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") do |http|
+      http.head(uri.request_uri)
+    end
+    response.is_a?(Net::HTTPSuccess) && response['Content-Type']&.include?('text/html')
+  end
+
+  def get_response_body(uri)
+    response = Net::HTTP.get_response(uri)
+    return unless response.is_a?(Net::HTTPSuccess)
+    response.body
   end
 end
