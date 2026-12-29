@@ -14,8 +14,6 @@ class Crawler::Resource
     return false unless should_crawl?
     puts "Crawling #{uri.to_s} in 1 second."
     sleep 1
-    return false unless response_valid?
-    return false if language.nil?
     page.assign_attributes(
       title: title,
       html: html,
@@ -44,12 +42,30 @@ class Crawler::Resource
   end
 
   def should_crawl?
+    language.present? &&
+    should_create_page? &&
+    should_load_uri? &&
+    response_valid?
+  end
+
+  def should_create_page?
     # New page
     page.new_record? ||
     # Old page never crawled
     page.crawled_at.nil? ||
     # Old crawl, not in this batch, refresh it
     page.crawled_at < started_at
+  end
+
+  def should_load_uri?
+    head.is_a?(Net::HTTPSuccess) &&
+    head['Content-Type']&.include?('text/html')
+  end
+
+  def head
+    @head ||= Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") do |http|
+      http.head(uri.request_uri)
+    end
   end
 
   def response
