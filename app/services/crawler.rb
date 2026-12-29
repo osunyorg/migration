@@ -1,7 +1,7 @@
 class Crawler
   attr_reader :website, :started_at
 
-  def initialize(website, start_page:)
+  def initialize(website, start_page: nil)
     @website = website
     if start_page.nil?
       @start_path = root_path
