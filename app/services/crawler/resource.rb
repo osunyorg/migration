@@ -25,9 +25,20 @@ class Crawler::Resource
   end
 
   def whitelisted_links
-    @whitelisted_links ||= links.select { |link| link_whitelisted?(link) }
-                                .map!(&:strip)
-                                .uniq!
+    unless @whitelisted_links
+      @whitelisted_links = []
+      links.each do |link| 
+        link.strip!
+        if link_params?(link)
+          # https://www.ekitia.fr/les-nouvelles-dekitia/?pager=2
+          link_with_params = link_add_params(link)
+          @whitelisted_links << link_with_params
+        elsif link_whitelisted?(link)
+          @whitelisted_links << link
+        end
+      end
+    end
+    @whitelisted_links
   end
 
   protected
@@ -112,7 +123,18 @@ class Crawler::Resource
 
   def link_whitelisted?(link)
     link.start_with?(website.root_path) ||
-    link.start_with?(website.root_url) ||
+    link.start_with?(website.root_url)
+  end
+
+  # ?pager=2
+  def link_params?(link)
     link.start_with?('?')
+  end
+  
+  def link_add_params(link)
+    # To avoid params infinite concatenation
+    # https://www.ekitia.fr/les-nouvelles-dekitia/?pager=2?pager=2
+    uri_clean = uri.to_s.split('?').first
+    "#{uri_clean}#{link}"
   end
 end
