@@ -29,6 +29,11 @@ class Website::Language < ApplicationRecord
 
   scope :ordered, -> { order(:iso_code) }
 
+  def root_path
+    return '/' if iso_code.blank?
+    "/#{iso_code}/"
+  end
+
   def to_s
     name
   end
