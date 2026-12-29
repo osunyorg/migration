@@ -67,16 +67,12 @@ class Website < ApplicationRecord
     languages.size == 1
   end
 
-  def root_path(language: default_language)
-    return "/" if language.iso_code.blank?
-    "/#{language.iso_code}/"
+  def root_path
+    default_language.root_path
   end
 
   def root_url(language: default_language)
-    URI.join(
-      url,
-      root_path(language: language)
-    ).to_s
+    URI.join(url, language.root_path).to_s
   end
 
   def to_s
