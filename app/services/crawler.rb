@@ -4,12 +4,12 @@ class Crawler
   def initialize(website, start_page: nil)
     @website = website
     @start_page = start_page
-    @urls_crawled = []
-    @page_ids_with_links_analyzed = []
   end
 
   def crawl
     return unless website.default_language
+    @urls_crawled = []
+    @page_ids_with_links_analyzed = []
     crawl_page(start_path)
     return if website.monolingual?
     crawl_translations
