@@ -1,35 +1,37 @@
 class Crawler
-  attr_reader :website, :started_at
+  attr_reader :website, :start_page
 
   def initialize(website, start_page: nil)
     @website = website
-    if start_page.nil?
-      @start_path = website.root_path
-    else
-      raise ArgumentError, "start_page must belongs to website" if start_page.website_id != website.id
-      @start_path = start_page.path
-    end
-  end
-
-  def crawl
-    return unless website.default_language
-    @started_at = Time.current
-    crawl_page(@start_path)
-    crawl_translations unless website.monolingual?
+    @start_page = start_page
+    crawl
   end
 
   protected
 
+  def crawl
+    return unless website.default_language
+    crawl_page(start_path)
+    return if website.monolingual?
+    crawl_translations
+  end
+
+  def start_path
+    @start_path ||= start_page.nil? ? website.root_path
+                                    : start_page.path
+  end
+
   def crawl_page(url_or_path)
     resource = Crawler::Resource.new(
       url_or_path: url_or_path,
-      website: website,
-      started_at: started_at
+      website: website
     )
-    if resource.crawl!
-      resource.whitelisted_links.each do |link|
-        crawl_page(link)
-      end
+    resource.crawl!
+    page = resource.page
+    return if page.nil?
+    page.links.each do |link|
+      next if website.pages.where(url: link).exists?
+      crawl_page(link)
     end
   end
 

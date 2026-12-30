@@ -1,44 +1,33 @@
 class Crawler::Resource
-  attr_reader :url_or_path, :website, :language, :parent, :started_at
+  attr_reader :url_or_path, :website, :language, :parent
 
-  def initialize(url_or_path:, website:, language: nil, parent: nil, started_at:)
+  def initialize(url_or_path:, website:, language: nil, parent: nil)
     @url_or_path = url_or_path
     @website = website
     # When no language is given, it will try to guess
     @language = language
     @parent = nil
-    @started_at = started_at
   end
 
   def crawl!
-    return false unless should_crawl?
-    puts "Crawling #{uri.to_s} in 1 second."
-    sleep 1
-    page.assign_attributes(
-      title: title,
-      html: html,
-      language_id: language.id,
-      parent_id: parent&.id,
-      crawled_at: Time.current
-    )
-    page.save
+    if should_crawl?
+      puts "Crawling #{uri.to_s}"
+      sleep 1
+      page.assign_attributes(
+        title: title,
+        html: html,
+        language_id: language.id,
+        parent_id: parent&.id,
+        crawled_at: Time.current
+      )
+      page.save
+    else
+      puts "Ignoring #{uri.to_s}"
+    end
   end
 
-  def whitelisted_links
-    unless @whitelisted_links
-      @whitelisted_links = []
-      links.each do |link| 
-        link.strip!
-        if link_params?(link)
-          # https://www.ekitia.fr/les-nouvelles-dekitia/?pager=2
-          link_with_params = link_add_params(link)
-          @whitelisted_links << link_with_params
-        elsif link_whitelisted?(link)
-          @whitelisted_links << link
-        end
-      end
-    end
-    @whitelisted_links
+  def page
+    @page ||= website.pages.where(url: uri.to_s).first_or_initialize
   end
 
   protected
@@ -46,10 +35,6 @@ class Crawler::Resource
   def uri
     @uri ||= url_or_path.start_with?('http')  ? URI.parse(url_or_path)
                                               : URI.join(website.url, url_or_path)
-  end
-
-  def page
-    @page ||= website.pages.where(url: uri.to_s).first_or_initialize
   end
 
   def should_crawl?
@@ -63,9 +48,7 @@ class Crawler::Resource
     # New page
     page.new_record? ||
     # Old page never crawled
-    page.crawled_at.nil? ||
-    # Old crawl, not in this batch, refresh it
-    page.crawled_at < started_at
+    page.crawled_at.nil?
   end
 
   def should_load_uri?
@@ -115,26 +98,5 @@ class Crawler::Resource
   # Works only for paths like /fr/* or /en/*
   def language_iso_code
     @language_iso_code ||= uri.path.split('/')[1]
-  end
-
-  def links
-    @links ||= html_parsed.css('a').map { |node| node["href"] }.compact_blank
-  end
-
-  def link_whitelisted?(link)
-    link.start_with?(website.root_path) ||
-    link.start_with?(website.root_url)
-  end
-
-  # ?pager=2
-  def link_params?(link)
-    link.start_with?('?')
-  end
-  
-  def link_add_params(link)
-    # To avoid params infinite concatenation
-    # https://www.ekitia.fr/les-nouvelles-dekitia/?pager=2?pager=2
-    uri_clean = uri.to_s.split('?').first
-    "#{uri_clean}#{link}"
   end
 end

@@ -71,6 +71,26 @@ class Website::Page < ApplicationRecord
     self.update_column :migrated_at, Time.current
   end
 
+  def reset_crawled_at!
+    self.update_column :crawled_at, nil
+  end
+
+  def links
+    unless @links
+      @links = []
+      all_links.each do |link| 
+        link.strip!
+        if link_is_relative_params?(link)
+          # https://www.ekitia.fr/les-nouvelles-dekitia/?pager=2
+          @links << link_add_params(link)
+        elsif link_whitelisted?(link)
+          @links << link
+        end
+      end
+    end
+    @links
+  end
+
   def to_s
     path
   end
@@ -79,5 +99,30 @@ class Website::Page < ApplicationRecord
 
   def set_group_to_children
     children.update(group_id: group_id)
+  end
+
+  def html_parsed
+    @html_parsed ||= Nokogiri::HTML5(html)
+  end
+
+  def all_links
+    @all_links ||= html_parsed.css('a').map { |node| node["href"] }.compact_blank
+  end
+
+  def link_whitelisted?(link)
+    link.start_with?(website.root_path) ||
+    link.start_with?(website.root_url)
+  end
+
+  # ?pager=2
+  def link_is_relative_params?(link)
+    link.start_with?('?')
+  end
+  
+  def link_add_params(link)
+    # To avoid params infinite concatenation
+    # https://www.ekitia.fr/les-nouvelles-dekitia/?pager=2?pager=2
+    url_clean = url.split('?').first
+    "#{url_clean}#{link}"
   end
 end
