@@ -1,9 +1,10 @@
 class Crawler
-  attr_reader :website, :start_page
+  attr_reader :website, :start_page, :page_ids_with_links_analyzed
 
   def initialize(website, start_page: nil)
     @website = website
     @start_page = start_page
+    @page_ids_with_links_analyzed = []
     crawl
   end
 
@@ -22,17 +23,39 @@ class Crawler
   end
 
   def crawl_page(url_or_path)
+    puts "[Crawler] crawl_page #{url_or_path}"
     resource = Crawler::Resource.new(
       url_or_path: url_or_path,
       website: website
     )
     resource.crawl!
-    page = resource.page
-    return if page.nil?
-    page.links.each do |link|
-      next if website.pages.where(url: link).exists?
-      crawl_page(link)
+    analyze_page_links(resource.page)
+  end
+
+  def analyze_page_links(page)
+    return if page.nil? || analyzed_page_links?(page)
+    analyzed_page_links!(page)
+    puts "[Crawler] analyze_page_links #{page.url}"
+    links = Crawler::Link.extract_from_page(page)
+    links.each do |link|
+      # Infinite loop
+      next if link.website_page == page
+      puts "[Crawler] analyze_page_links link #{link.to_s}"
+      if link.crawled?
+        puts "[Crawler] analyze_page_links recursive link analyzis #{link.website_page.url}"
+        analyze_page_links(link.website_page)
+      else
+        crawl_page(link.to_s)
+      end
     end
+  end
+
+  def analyzed_page_links!(page)
+    page_ids_with_links_analyzed << page.id
+  end
+
+  def analyzed_page_links?(page)
+    page.id.in?(page_ids_with_links_analyzed)
   end
 
   def crawl_translations

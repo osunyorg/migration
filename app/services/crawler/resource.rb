@@ -11,7 +11,7 @@ class Crawler::Resource
 
   def crawl!
     if should_crawl?
-      puts "Crawling #{uri.to_s}"
+      puts "[Crawler::Resource] Crawling #{uri.to_s}"
       sleep 1
       page.assign_attributes(
         title: title,
@@ -22,7 +22,7 @@ class Crawler::Resource
       )
       page.save
     else
-      puts "Ignoring #{uri.to_s}"
+      puts "[Crawler::Resource] Ignoring #{uri.to_s}"
     end
   end
 
