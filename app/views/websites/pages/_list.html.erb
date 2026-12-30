@@ -8,8 +8,8 @@ hide_group ||= false
       <th><%= Website::Page.human_attribute_name(:title) %></th>
       <th><%= Website::Page.human_attribute_name(:language) %></th>
       <% unless hide_group %><th><%= Website::Page.human_attribute_name(:group) %></th><% end %>
-      <th><%= Website::Page.human_attribute_name(:crawled_at) %></th>
-      <th><%= Website::Page.human_attribute_name(:migrated_at) %></th>
+      <th width="160"><%= Website::Page.human_attribute_name(:crawled_at) %></th>
+      <th width="160"><%= Website::Page.human_attribute_name(:migrated_at) %></th>
     </tr>
   </thead>
   <tbody>

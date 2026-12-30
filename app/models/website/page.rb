@@ -71,6 +71,10 @@ class Website::Page < ApplicationRecord
     self.update_column :migrated_at, Time.current
   end
 
+  def reset_crawled_at!
+    self.update_column :crawled_at, nil
+  end
+
   def to_s
     path
   end

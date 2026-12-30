@@ -64,7 +64,7 @@ class Website < ApplicationRecord
   end
 
   def monolingual?
-    languages.size == 1
+    languages.one?
   end
 
   def root_path
