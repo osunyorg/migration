@@ -70,5 +70,5 @@ Rails.application.configure do
   config.assets.debug = true
   config.assets.quiet = true
   config.active_job.queue_adapter = :good_job
-
+  config.good_job.execution_mode = :external
 end

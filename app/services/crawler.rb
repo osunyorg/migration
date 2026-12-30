@@ -1,9 +1,10 @@
 class Crawler
-  attr_reader :website, :start_page, :page_ids_with_links_analyzed
+  attr_reader :website, :start_page, :urls_crawled, :page_ids_with_links_analyzed
 
   def initialize(website, start_page: nil)
     @website = website
     @start_page = start_page
+    @urls_crawled = []
     @page_ids_with_links_analyzed = []
     crawl
   end
@@ -23,6 +24,8 @@ class Crawler
   end
 
   def crawl_page(url_or_path)
+    return if crawled_url?(url_or_path)
+    crawled_url!(url_or_path)
     puts "[Crawler] crawl_page #{url_or_path}"
     resource = Crawler::Resource.new(
       url_or_path: url_or_path,
@@ -30,6 +33,14 @@ class Crawler
     )
     resource.crawl!
     analyze_page_links(resource.page)
+  end
+
+  def crawled_url!(url)
+    urls_crawled << url
+  end
+
+  def crawled_url?(url)
+    url.in?(urls_crawled)
   end
 
   def analyze_page_links(page)
