@@ -6,10 +6,7 @@ class Crawler
     @start_page = start_page
     @urls_crawled = []
     @page_ids_with_links_analyzed = []
-    crawl
   end
-
-  protected
 
   def crawl
     return unless website.default_language
@@ -17,6 +14,8 @@ class Crawler
     return if website.monolingual?
     crawl_translations
   end
+
+  protected
 
   def start_path
     @start_path ||= start_page.nil? ? website.root_path
